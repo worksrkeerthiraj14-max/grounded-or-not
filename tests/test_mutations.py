@@ -14,15 +14,57 @@ PARAPHRASES = [
     ("Customers can request refunds within 30 days of purchase.", "Within 30 days of purchase, customers may request refunds."),
 ]
 
+HARDER_CASES = [
+    pytest.param(
+        "duration paraphrase",
+        "Customers may request a refund within 14 days of purchase.",
+        "Customers may request a refund within two weeks of purchase.",
+        ("supported",),
+        marks=pytest.mark.xfail(
+            strict=True,
+            reason="Word matching misses the equivalence between two weeks and 14 days.",
+        ),
+        id="duration-paraphrase",
+    ),
+    pytest.param(
+        "non-refundable flip",
+        "Digital items are non-refundable.",
+        "Digital items are refundable.",
+        ("contradicted",),
+        id="non-refundable-flip",
+    ),
+    pytest.param(
+        "dropped condition",
+        "Refunds are available only if items are unused.",
+        "Refunds are available.",
+        ("contradicted", "not_in_reference"),
+        marks=pytest.mark.xfail(
+            strict=True,
+            reason="The checker accepts the claim after it drops the unused-items condition.",
+        ),
+        id="dropped-condition",
+    ),
+    pytest.param(
+        "subject swap",
+        "Gift cards are not refundable.",
+        "Store credit is not refundable.",
+        ("not_in_reference",),
+        id="subject-swap",
+    ),
+]
 
-@pytest.mark.parametrize("kind,reference,claim,expected", CASES)
+@pytest.mark.parametrize(
+    "kind,reference,claim,expected",
+    [(kind, reference, claim, (expected,)) for kind, reference, claim, expected in CASES]
+    + HARDER_CASES,
+)
 def test_mutations(kind, reference, claim, expected, request):
     verdicts = check_answer(reference, claim)
     verdict = verdicts[-1].verdict if kind == "invented clause" else verdicts[0].verdict
     scores = getattr(request.config, "_mutation_scores", {})
-    scores.setdefault(kind, []).append(verdict == expected)
+    scores.setdefault(kind, []).append(verdict in expected)
     request.config._mutation_scores = scores
-    assert verdict == expected
+    assert verdict in expected
 
 
 def test_mutation_minimum_rates():
