@@ -1,0 +1,10 @@
+{
+  "reference": "Customers may request a refund within 30 days of purchase. Refund requests must include the order number. Digital items are non-refundable. Customers can contact support by email.",
+  "cases": [
+    {"name": "supported", "answer": "Customers may request a refund within 30 days of purchase.", "expected": ["supported"]},
+    {"name": "not supported", "answer": "Customers may request a refund within 30 days of purchase and customers receive a free gift.", "expected": ["supported", "not_in_reference"]},
+    {"name": "in between", "answer": "Customers may request a refund within 30 days of purchase, but digital items are refundable.", "expected": ["supported", "contradicted"]},
+    {"name": "contradicts", "answer": "Customers may request a refund within 60 days of purchase.", "expected": ["contradicted"]},
+    {"name": "off topic", "answer": "The store is beside a blue fountain.", "expected": ["not_in_reference"]}
+  ]
+}
