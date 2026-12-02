@@ -45,6 +45,8 @@ subject swap: 1/1 (100%)
 paraphrase control: 1/1 supported (100%)
 ```
 
+One case per type: this is a smoke test of each failure mode, not a benchmark.
+
 ## Where it gets it wrong
 
 - **Duration paraphrase.** It returns `not_in_reference` for “within two weeks”
@@ -54,7 +56,7 @@ paraphrase control: 1/1 supported (100%)
 
 ## Where I pushed back on the initial plan
 
-- I chose claim coverage over symmetric overlap so extra detail in the reference does not penalize a shorter supported claim.
+- I chose claim coverage over symmetric overlap so an invented clause tacked onto a true sentence is caught instead of passing as supported.
 - I made number comparisons unit-aware so values are compared within the same unit.
 
 ## One thing I'd change
