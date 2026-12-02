@@ -1,46 +1,64 @@
 # Grounded or not
 
-A small, deterministic claim checker for short policy text. It compares the
-answer's extracted facts to the best matching reference sentence; it does not
-use a model, embeddings, or external services.
-
-## Run
-
-Use file paths for both inputs:
-
-```sh
-python -m grounded examples/policy.txt examples/answer.txt
-python -m grounded examples/policy.txt examples/answer.txt --json
-```
-
-The table and JSON include each claim, its verdict, a short reason, and the
-evidence sentence. The table ends with a per-answer count summary.
+A deterministic claim checker for short policy text. It extracts claims from an
+answer, matches each claim to a reference sentence, and returns a verdict with
+a reason and the evidence it used.
 
 ## Test
 
 ```sh
-pytest
+pip install -r requirements-dev.txt && pytest
 ```
 
-The hand-written refund examples are in `examples.json`. Pytest also runs a
-fixed mutation set and prints its detection scorecard in the terminal summary.
-The first fixed run gave the paraphrase control 1.0 claim coverage and the
-invented clause 0.25. `MIN_CLAIM_COVERAGE` is 0.8, between those observed
-values, with margin above the invented-clause result. Each mutation has a
-specific expected verdict in the tests. There were no remaining known misses
-in this small set, so none are marked xfail.
+Tested on Python 3.8 and 3.12.
 
-## Limits
+## CLI example
 
-Regex extraction only recognizes the listed wording and common number units.
-It can miss paraphrases outside the control set, confuse scope in complex
-sentences, or treat an unrecognized factual difference as supported. The
-scorecard measures this fixed stress set, not general accuracy.
+```sh
+python -m grounded examples/policy.txt examples/answer.txt
+```
 
-The next change I would make is to add counterexamples for ambiguous conditions
-and noun phrase scope, then check whether the same matching gate still holds.
+```text
+CLAIM | VERDICT | REASON | EVIDENCE
+Customers may request a refund within 60 days of purchase. | contradicted | day value ['60'] differs from evidence. | Customers may request a refund within 30 days of purchase.
+Digital items are refundable. | contradicted | Negation differs between the claim and its evidence. | Digital items are non-refundable.
+Summary: supported=0, contradicted=2, not_in_reference=0; total=2
+```
 
-## Plan notes
+Add `--json` for machine-readable claim verdicts.
 
-- Kept to Python's standard library plus pytest; no NLP dependency was added.
-- Kept plain functions and one verdict dataclass; thresholds are named and explained.
+## Mutation scorecard
+
+Pytest prints the results for this fixed set. Each row shows how many cases
+matched the expected verdict, with expected failures counted as misses.
+
+```text
+dropped condition: 0/1 (0%)
+duration paraphrase: 0/1 (0%)
+invented clause: 1/1 (100%)
+modal change: 1/1 (100%)
+negation flip: 1/1 (100%)
+non-refundable flip: 1/1 (100%)
+number swap: 1/1 (100%)
+quantifier change: 1/1 (100%)
+subject swap: 1/1 (100%)
+paraphrase control: 1/1 supported (100%)
+```
+
+## Where it gets it wrong
+
+- **Duration paraphrase.** It returns `not_in_reference` for “within two weeks”
+  when the policy says “within 14 days.” Word matching misses the equivalence.
+- **Dropped condition.** It returns `supported` for “Refunds are available”
+  when the policy says refunds are available only if items are unused.
+
+## Where I pushed back on the initial plan
+
+- I chose claim coverage over symmetric overlap so extra detail in the reference does not penalize a shorter supported claim.
+- I made number comparisons unit-aware so values are compared within the same unit.
+
+## One thing I'd change
+
+I'd replace word matching with a small entailment model and run the same
+scorecard to see whether it fixes the known misses while preserving the
+verdicts the checker already gets right.
